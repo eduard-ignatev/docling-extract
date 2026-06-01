@@ -36,13 +36,29 @@ def cli() -> None:
     show_default=True,
     help="Maximum tokens requested from the remote VLM.",
 )
-def convert(input_path: Path, output_dir: Path, timeout: float, max_tokens: int) -> None:
+@click.option(
+    "--prompt",
+    type=str,
+    default=None,
+    help="Prompt used for remote VLM OCR/page reading.",
+)
+def convert(
+    input_path: Path,
+    output_dir: Path,
+    timeout: float,
+    max_tokens: int,
+    prompt: str | None,
+) -> None:
     """Convert INPUT_PATH to Markdown and Docling JSON."""
     try:
         result = convert_document(
             input_path=input_path,
             output_dir=output_dir,
-            config=ConversionConfig(timeout=timeout, max_tokens=max_tokens),
+            config=ConversionConfig(
+                timeout=timeout,
+                max_tokens=max_tokens,
+                **({"prompt": prompt} if prompt is not None else {}),
+            ),
         )
     except ConversionError as error:
         click.echo(f"Error: {error}", err=True)

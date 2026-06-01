@@ -43,14 +43,17 @@ def test_non_pdf_conversion_writes_markdown_and_json(
     tmp_path: Path,
 ) -> None:
     monkeypatch.setattr(converter, "DocumentConverter", FakeConverter)
-    input_path = tmp_path / "sample.docx"
+    input_path = tmp_path / "sample.csv"
     input_path.write_text("placeholder", encoding="utf-8")
 
     result = convert_document(input_path=input_path, output_dir=tmp_path / "out")
 
     assert result.markdown_path.read_text(encoding="utf-8") == "# Converted"
     assert result.json_path.read_text(encoding="utf-8") == '{\n  "title": "Converted"\n}'
-    assert FakeConverter.instances[0].kwargs == {}
+    assert FakeConverter.instances[0].kwargs == {
+        "allowed_formats": converter.SUPPORTED_FORMATS,
+        "format_options": {},
+    }
 
 
 def test_pdf_conversion_configures_hybrid_remote_vlm(
@@ -72,31 +75,90 @@ def test_pdf_conversion_configures_hybrid_remote_vlm(
 
     convert_document(input_path=input_path, output_dir=tmp_path / "out", config=config)
 
+    assert FakeConverter.instances[0].kwargs["allowed_formats"] == converter.SUPPORTED_FORMATS
     format_options = FakeConverter.instances[0].kwargs["format_options"]
     pdf_option = format_options[converter.InputFormat.PDF]
     pipeline_options = pdf_option.pipeline_options
     vlm_options = pipeline_options.vlm_options
 
     assert pdf_option.pipeline_cls is converter.VlmPipeline
-    assert pipeline_options.force_backend_text is True
     assert pipeline_options.enable_remote_services is True
     assert str(vlm_options.url) == "https://example.aliyuncs.com/compatible-mode/v1/chat/completions"
-    assert vlm_options.headers == {"Authorization": "Bearer test-key"}
+    assert vlm_options.headers == {"Authorization": "test-key"}
     assert vlm_options.params["model"] == "qwen-vl-plus"
     assert vlm_options.params["max_tokens"] == 1234
+    assert vlm_options.prompt == converter.OCR_PROMPT
+    assert vlm_options.response_format is converter.ResponseFormat.MARKDOWN
     assert vlm_options.timeout == 33.0
 
 
-def test_pdf_conversion_requires_alibaba_config(
+def test_image_conversion_uses_vlm_pipeline(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(converter, "DocumentConverter", FakeConverter)
+    input_path = tmp_path / "sample.jpg"
+    input_path.write_bytes(b"image placeholder")
+    config = ConversionConfig(
+        alibaba=AlibabaVlmConfig(
+            base_url="https://example.aliyuncs.com/compatible-mode/v1",
+            api_key="test-key",
+            model="qwen-vl-plus",
+        )
+    )
+
+    convert_document(input_path=input_path, output_dir=tmp_path / "out", config=config)
+
+    image_option = FakeConverter.instances[0].kwargs["format_options"][converter.InputFormat.IMAGE]
+    pipeline_options = image_option.pipeline_options
+
+    assert image_option.pipeline_cls is converter.VlmPipeline
+    assert pipeline_options.generate_page_images is True
+    assert pipeline_options.enable_remote_services is True
+    assert pipeline_options.vlm_options.response_format is converter.ResponseFormat.MARKDOWN
+
+
+def test_docx_conversion_configures_picture_description(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(converter, "DocumentConverter", FakeConverter)
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("placeholder", encoding="utf-8")
+    config = ConversionConfig(
+        alibaba=AlibabaVlmConfig(
+            base_url="https://example.aliyuncs.com/compatible-mode/v1",
+            api_key="test-key",
+            model="qwen-vl-plus",
+        )
+    )
+
+    convert_document(input_path=input_path, output_dir=tmp_path / "out", config=config)
+
+    word_option = FakeConverter.instances[0].kwargs["format_options"][converter.InputFormat.DOCX]
+    pipeline_options = word_option.pipeline_options
+    picture_options = pipeline_options.picture_description_options
+
+    assert pipeline_options.do_picture_description is True
+    assert pipeline_options.enable_remote_services is True
+    assert str(picture_options.url) == "https://example.aliyuncs.com/compatible-mode/v1/chat/completions"
+    assert picture_options.headers == {"Authorization": "test-key"}
+    assert picture_options.params["model"] == "qwen-vl-plus"
+    assert picture_options.prompt == converter.OCR_PROMPT
+
+
+@pytest.mark.parametrize("filename", ["sample.pdf", "sample.jpg", "sample.docx"])
+def test_vlm_formats_require_alibaba_config(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    filename: str,
 ) -> None:
     monkeypatch.delenv("ALIBABA_BASE_URL", raising=False)
     monkeypatch.delenv("ALIBABA_API_KEY", raising=False)
     monkeypatch.delenv("ALIBABA_MODEL", raising=False)
     monkeypatch.setattr(converter, "load_dotenv", lambda: None)
-    input_path = tmp_path / "sample.pdf"
-    input_path.write_bytes(b"%PDF placeholder")
+    input_path = tmp_path / filename
+    input_path.write_bytes(b"placeholder")
 
     with pytest.raises(ConversionError, match="Missing Alibaba VLM configuration"):
         convert_document(input_path=input_path, output_dir=tmp_path / "out")

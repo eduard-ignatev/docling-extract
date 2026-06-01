@@ -4,11 +4,35 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from docling.datamodel.base_models import InputFormat
-from docling.datamodel.pipeline_options import VlmPipelineOptions
+from docling.datamodel.pipeline_options import (
+    ConvertPipelineOptions,
+    PictureDescriptionApiOptions,
+    VlmPipelineOptions,
+)
 from docling.datamodel.pipeline_options_vlm_model import ApiVlmOptions, ResponseFormat
-from docling.document_converter import DocumentConverter, PdfFormatOption
+from docling.document_converter import (
+    DocumentConverter,
+    ImageFormatOption,
+    PdfFormatOption,
+    WordFormatOption,
+)
 from docling.pipeline.vlm_pipeline import VlmPipeline
 from dotenv import load_dotenv
+
+OCR_PROMPT = (
+    "Прочитай текст со страницы в формате markdown. "
+    "Не делай заключений, выведи только то, что написано на странице."
+)
+SUPPORTED_FORMATS = [
+    InputFormat.PDF,
+    InputFormat.IMAGE,
+    InputFormat.DOCX,
+    InputFormat.PPTX,
+    InputFormat.XLSX,
+    InputFormat.CSV,
+    InputFormat.MD,
+]
+VLM_SUFFIXES = {".pdf", ".docx", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
 
 
 class ConversionError(RuntimeError):
@@ -22,12 +46,14 @@ class AlibabaVlmConfig:
     model: str
     timeout: float = 120.0
     max_tokens: int = 4096
+    prompt: str = OCR_PROMPT
 
 
 @dataclass(frozen=True)
 class ConversionConfig:
     timeout: float = 120.0
     max_tokens: int = 4096
+    prompt: str = OCR_PROMPT
     alibaba: AlibabaVlmConfig | None = None
 
 
@@ -79,42 +105,72 @@ def convert_document(
 
 
 def _build_converter(input_path: Path, config: ConversionConfig) -> DocumentConverter:
-    if input_path.suffix.casefold() != ".pdf":
-        return DocumentConverter()
+    format_options = {}
 
-    alibaba_config = config.alibaba or _load_alibaba_config(
-        timeout=config.timeout,
-        max_tokens=config.max_tokens,
-    )
-    vlm_options = ApiVlmOptions(
-        url=_normalize_chat_completions_url(alibaba_config.base_url),
-        headers={"Authorization": f"Bearer {alibaba_config.api_key}"},
-        params={
-            "model": alibaba_config.model,
-            "max_tokens": alibaba_config.max_tokens,
-        },
-        prompt="Convert this page to docling.",
-        response_format=ResponseFormat.DOCTAGS,
-        timeout=alibaba_config.timeout,
-    )
-    pipeline_options = VlmPipelineOptions(
-        vlm_options=vlm_options,
-        force_backend_text=True,
-        generate_page_images=True,
-        enable_remote_services=True,
-    )
-
-    return DocumentConverter(
-        format_options={
+    if input_path.suffix.casefold() in VLM_SUFFIXES:
+        alibaba_config = config.alibaba or _load_alibaba_config(
+            timeout=config.timeout,
+            max_tokens=config.max_tokens,
+            prompt=config.prompt,
+        )
+        vlm_pipeline_options = VlmPipelineOptions(
+            vlm_options=_build_vlm_options(alibaba_config),
+            generate_page_images=True,
+            enable_remote_services=True,
+        )
+        word_pipeline_options = ConvertPipelineOptions(
+            do_picture_description=True,
+            enable_remote_services=True,
+            picture_description_options=_build_picture_description_options(alibaba_config),
+        )
+        format_options = {
             InputFormat.PDF: PdfFormatOption(
                 pipeline_cls=VlmPipeline,
-                pipeline_options=pipeline_options,
-            )
+                pipeline_options=vlm_pipeline_options,
+            ),
+            InputFormat.IMAGE: ImageFormatOption(
+                pipeline_cls=VlmPipeline,
+                pipeline_options=vlm_pipeline_options,
+            ),
+            InputFormat.DOCX: WordFormatOption(
+                pipeline_options=word_pipeline_options,
+            ),
         }
+
+    return DocumentConverter(
+        allowed_formats=SUPPORTED_FORMATS,
+        format_options=format_options,
     )
 
 
-def _load_alibaba_config(timeout: float, max_tokens: int) -> AlibabaVlmConfig:
+def _build_vlm_options(config: AlibabaVlmConfig) -> ApiVlmOptions:
+    return ApiVlmOptions(
+        url=_normalize_chat_completions_url(config.base_url),
+        headers={"Authorization": config.api_key},
+        params={
+            "model": config.model,
+            "max_tokens": config.max_tokens,
+        },
+        prompt=config.prompt,
+        response_format=ResponseFormat.MARKDOWN,
+        timeout=config.timeout,
+    )
+
+
+def _build_picture_description_options(config: AlibabaVlmConfig) -> PictureDescriptionApiOptions:
+    return PictureDescriptionApiOptions(
+        url=_normalize_chat_completions_url(config.base_url),
+        headers={"Authorization": config.api_key},
+        params={
+            "model": config.model,
+            "max_tokens": config.max_tokens,
+        },
+        prompt=config.prompt,
+        timeout=config.timeout,
+    )
+
+
+def _load_alibaba_config(timeout: float, max_tokens: int, prompt: str) -> AlibabaVlmConfig:
     load_dotenv()
 
     env: dict[str, str | None] = {
@@ -133,6 +189,7 @@ def _load_alibaba_config(timeout: float, max_tokens: int) -> AlibabaVlmConfig:
         model=_required_env(env, "ALIBABA_MODEL"),
         timeout=timeout,
         max_tokens=max_tokens,
+        prompt=prompt,
     )
 
 

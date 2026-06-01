@@ -22,6 +22,16 @@ uv run docling-plugin convert resources/1705886223_1951246960.docx --output-dir 
 uv run docling-plugin convert resources/presentation-ru.cdae762a.pdf --output-dir outputs
 ```
 
+Supported input formats:
+
+- PDF
+- images
+- DOCX
+- PPTX
+- XLSX
+- CSV
+- Markdown
+
 Each conversion writes:
 
 - `<output-dir>/<input-stem>.md`
@@ -44,6 +54,19 @@ print(result.json_path)
 
 ## MVP Scope
 
-- PDFs use Docling VLM conversion with `force_backend_text=True`.
-- Non-PDF documents use Docling's default converter.
+- PDFs and images use Docling's VLM pipeline with Alibaba Cloud Model Studio.
+- DOCX uses Docling's Word pipeline with remote picture description enabled.
+- PPTX, XLSX, CSV, and Markdown use Docling's default format handling.
 - Tests mock remote VLM behavior and do not call Alibaba.
+
+The default VLM prompt is:
+
+```text
+Прочитай текст со страницы в формате markdown. Не делай заключений, выведи только то, что написано на странице.
+```
+
+Override it when needed:
+
+```bash
+uv run docling-plugin convert file.pdf --output-dir outputs --prompt "Read the page as Markdown."
+```
