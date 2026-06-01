@@ -32,10 +32,16 @@ Supported input formats:
 - CSV
 - Markdown
 
-Each conversion writes:
+Markdown is the standard output format. By default each conversion writes:
 
 - `<output-dir>/<input-stem>.md`
-- `<output-dir>/<input-stem>.json`
+
+Select Docling JSON or both formats when needed:
+
+```bash
+uv run docling-plugin convert file.pdf --output-dir outputs --output-format json
+uv run docling-plugin convert file.pdf --output-dir outputs --output-format both
+```
 
 ## Python API
 
@@ -49,7 +55,6 @@ result = convert_document(
     output_dir=Path("outputs"),
 )
 print(result.markdown_path)
-print(result.json_path)
 ```
 
 ## MVP Scope

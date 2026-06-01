@@ -38,7 +38,7 @@ def reset_fake_converter() -> None:
     FakeConverter.instances = []
 
 
-def test_non_pdf_conversion_writes_markdown_and_json(
+def test_conversion_writes_markdown_by_default(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
@@ -48,12 +48,54 @@ def test_non_pdf_conversion_writes_markdown_and_json(
 
     result = convert_document(input_path=input_path, output_dir=tmp_path / "out")
 
+    assert result.markdown_path is not None
     assert result.markdown_path.read_text(encoding="utf-8") == "# Converted"
-    assert result.json_path.read_text(encoding="utf-8") == '{\n  "title": "Converted"\n}'
+    assert result.json_path is None
+    assert not (tmp_path / "out" / "sample.json").exists()
     assert FakeConverter.instances[0].kwargs == {
         "allowed_formats": converter.SUPPORTED_FORMATS,
         "format_options": {},
     }
+
+
+def test_conversion_can_write_docling_json_only(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(converter, "DocumentConverter", FakeConverter)
+    input_path = tmp_path / "sample.csv"
+    input_path.write_text("placeholder", encoding="utf-8")
+
+    result = convert_document(
+        input_path=input_path,
+        output_dir=tmp_path / "out",
+        config=ConversionConfig(output_format="json"),
+    )
+
+    assert result.markdown_path is None
+    assert result.json_path is not None
+    assert result.json_path.read_text(encoding="utf-8") == '{\n  "title": "Converted"\n}'
+    assert not (tmp_path / "out" / "sample.md").exists()
+
+
+def test_conversion_can_write_both_formats(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    monkeypatch.setattr(converter, "DocumentConverter", FakeConverter)
+    input_path = tmp_path / "sample.csv"
+    input_path.write_text("placeholder", encoding="utf-8")
+
+    result = convert_document(
+        input_path=input_path,
+        output_dir=tmp_path / "out",
+        config=ConversionConfig(output_format="both"),
+    )
+
+    assert result.markdown_path is not None
+    assert result.json_path is not None
+    assert result.markdown_path.read_text(encoding="utf-8") == "# Converted"
+    assert result.json_path.read_text(encoding="utf-8") == '{\n  "title": "Converted"\n}'
 
 
 def test_pdf_conversion_configures_hybrid_remote_vlm(

@@ -2,6 +2,7 @@ import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import (
@@ -33,6 +34,7 @@ SUPPORTED_FORMATS = [
     InputFormat.MD,
 ]
 VLM_SUFFIXES = {".pdf", ".docx", ".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
+type OutputFormat = Literal["markdown", "json", "both"]
 
 
 class ConversionError(RuntimeError):
@@ -54,14 +56,15 @@ class ConversionConfig:
     timeout: float = 120.0
     max_tokens: int = 4096
     prompt: str = OCR_PROMPT
+    output_format: OutputFormat = "markdown"
     alibaba: AlibabaVlmConfig | None = None
 
 
 @dataclass(frozen=True)
 class ConversionResult:
     input_path: Path
-    markdown_path: Path
-    json_path: Path
+    markdown_path: Path | None
+    json_path: Path | None
     status: str
 
 
@@ -70,7 +73,7 @@ def convert_document(
     output_dir: Path,
     config: ConversionConfig | None = None,
 ) -> ConversionResult:
-    """Convert a document and write Markdown plus DoclingDocument JSON."""
+    """Convert a document and write the requested output format."""
     resolved_config = config or ConversionConfig()
     input_path = input_path.expanduser().resolve()
     output_dir = output_dir.expanduser().resolve()
@@ -87,14 +90,18 @@ def convert_document(
         raise ConversionError(f"Docling conversion failed for {input_path}: {error}") from error
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    markdown_path = output_dir / f"{input_path.stem}.md"
-    json_path = output_dir / f"{input_path.stem}.json"
+    markdown_path: Path | None = None
+    json_path: Path | None = None
 
-    markdown_path.write_text(document.export_to_markdown(), encoding="utf-8")
-    json_path.write_text(
-        json.dumps(document.export_to_dict(), ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    if resolved_config.output_format in {"markdown", "both"}:
+        markdown_path = output_dir / f"{input_path.stem}.md"
+        markdown_path.write_text(document.export_to_markdown(), encoding="utf-8")
+    if resolved_config.output_format in {"json", "both"}:
+        json_path = output_dir / f"{input_path.stem}.json"
+        json_path.write_text(
+            json.dumps(document.export_to_dict(), ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
 
     return ConversionResult(
         input_path=input_path,
