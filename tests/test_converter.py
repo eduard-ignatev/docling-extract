@@ -4,8 +4,8 @@ from typing import Any
 
 import pytest
 
-from docling_plugin import converter
-from docling_plugin.converter import (
+from docling_extract import converter
+from docling_extract.converter import (
     AlibabaVlmConfig,
     ConversionConfig,
     ConversionError,

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import click
 
-from docling_plugin.converter import ConversionConfig, ConversionError, OutputFormat, convert_document
+from docling_extract.converter import ConversionConfig, ConversionError, OutputFormat, convert_document
 
 
 @click.group()

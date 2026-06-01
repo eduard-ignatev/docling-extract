@@ -1,10 +1,10 @@
-# Docling Plugin
+# Docling Extract
 
 Agent-friendly document extraction using Docling.
 
 ## Configuration
 
-PDF conversion uses Docling's VLM pipeline in hybrid mode and requires an
+PDF conversion uses Docling's VLM pipeline and requires an
 OpenAI-compatible Alibaba Cloud Model Studio endpoint:
 
 ```bash
@@ -18,25 +18,25 @@ Values may be supplied in the environment or a local `.env` file.
 ## CLI
 
 ```bash
-uv run docling-plugin convert resources/1705886223_1951246960.docx
-uv run docling-plugin convert resources/presentation-ru.cdae762a.pdf
+uv run docling-extract convert resources/1705886223_1951246960.docx
+uv run docling-extract convert resources/presentation-ru.cdae762a.pdf
 ```
 
 Supported input formats:
 
 - PDF
-- images
+- IMAGE
 - DOCX
 - PPTX
 - XLSX
 - CSV
-- Markdown
+- MD
 
 Markdown is the standard output format. By default, conversion output is printed
 to the terminal. Write files by passing `--output-dir`:
 
 ```bash
-uv run docling-plugin convert file.pdf --output-dir outputs
+uv run docling-extract convert file.pdf --output-dir outputs
 ```
 
 This writes `<output-dir>/<input-stem>.md` for the default Markdown format.
@@ -44,8 +44,8 @@ This writes `<output-dir>/<input-stem>.md` for the default Markdown format.
 Select Docling JSON or both formats when needed:
 
 ```bash
-uv run docling-plugin convert file.pdf --output-format json
-uv run docling-plugin convert file.pdf --output-dir outputs --output-format both
+uv run docling-extract convert file.pdf --output-format json
+uv run docling-extract convert file.pdf --output-dir outputs --output-format both
 ```
 
 ## Python API
@@ -53,7 +53,7 @@ uv run docling-plugin convert file.pdf --output-dir outputs --output-format both
 ```python
 from pathlib import Path
 
-from docling_plugin import convert_document
+from docling_extract import convert_document
 
 result = convert_document(
     input_path=Path("resources/1705886223_1951246960.docx"),
@@ -61,12 +61,7 @@ result = convert_document(
 print(result.markdown)
 ```
 
-## MVP Scope
-
-- PDFs and images use Docling's VLM pipeline with Alibaba Cloud Model Studio.
-- DOCX uses Docling's Word pipeline with remote picture description enabled.
-- PPTX, XLSX, CSV, and Markdown use Docling's default format handling.
-- Tests mock remote VLM behavior and do not call Alibaba.
+## VLM Prompt
 
 The default VLM prompt is:
 
@@ -77,5 +72,5 @@ The default VLM prompt is:
 Override it when needed:
 
 ```bash
-uv run docling-plugin convert file.pdf --prompt "Read the page as Markdown."
+uv run docling-extract convert file.pdf --prompt "Read the page as Markdown."
 ```

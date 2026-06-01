@@ -1,8 +1,8 @@
-# AGENTS.md - Docling Plugin for Agents
+# AGENTS.md - Docling Extract for Agents
 
 ## Project Overview
 
-A plugin for document data extraction using Docling that can be used by agents.
+A CLI tool and agent skill for document data extraction using Docling.
 
 ## Requirements
 

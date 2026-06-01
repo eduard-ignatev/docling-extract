@@ -2,8 +2,8 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
-from docling_plugin import cli as cli_module
-from docling_plugin.converter import ConversionError, ConversionResult
+from docling_extract import cli as cli_module
+from docling_extract.converter import ConversionError, ConversionResult
 
 
 def test_cli_convert_reports_output_paths(monkeypatch, tmp_path: Path) -> None:

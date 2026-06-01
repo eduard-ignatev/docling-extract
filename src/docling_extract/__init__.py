@@ -1,4 +1,4 @@
-from docling_plugin.converter import (
+from docling_extract.converter import (
     AlibabaVlmConfig,
     ConversionConfig,
     ConversionResult,
