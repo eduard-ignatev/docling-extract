@@ -63,6 +63,8 @@ class ConversionConfig:
 @dataclass(frozen=True)
 class ConversionResult:
     input_path: Path
+    markdown: str | None
+    docling_json: str | None
     markdown_path: Path | None
     json_path: Path | None
     status: str
@@ -70,13 +72,14 @@ class ConversionResult:
 
 def convert_document(
     input_path: Path,
-    output_dir: Path,
+    output_dir: Path | None = None,
     config: ConversionConfig | None = None,
 ) -> ConversionResult:
     """Convert a document and write the requested output format."""
     resolved_config = config or ConversionConfig()
     input_path = input_path.expanduser().resolve()
-    output_dir = output_dir.expanduser().resolve()
+    if output_dir is not None:
+        output_dir = output_dir.expanduser().resolve()
 
     if not input_path.is_file():
         raise ConversionError(f"Input file does not exist: {input_path}")
@@ -89,22 +92,29 @@ def convert_document(
     except Exception as error:
         raise ConversionError(f"Docling conversion failed for {input_path}: {error}") from error
 
-    output_dir.mkdir(parents=True, exist_ok=True)
+    markdown: str | None = None
+    docling_json: str | None = None
     markdown_path: Path | None = None
     json_path: Path | None = None
 
     if resolved_config.output_format in {"markdown", "both"}:
-        markdown_path = output_dir / f"{input_path.stem}.md"
-        markdown_path.write_text(document.export_to_markdown(), encoding="utf-8")
+        markdown = document.export_to_markdown()
     if resolved_config.output_format in {"json", "both"}:
-        json_path = output_dir / f"{input_path.stem}.json"
-        json_path.write_text(
-            json.dumps(document.export_to_dict(), ensure_ascii=False, indent=2),
-            encoding="utf-8",
-        )
+        docling_json = json.dumps(document.export_to_dict(), ensure_ascii=False, indent=2)
+
+    if output_dir is not None:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        if markdown is not None:
+            markdown_path = output_dir / f"{input_path.stem}.md"
+            markdown_path.write_text(markdown, encoding="utf-8")
+        if docling_json is not None:
+            json_path = output_dir / f"{input_path.stem}.json"
+            json_path.write_text(docling_json, encoding="utf-8")
 
     return ConversionResult(
         input_path=input_path,
+        markdown=markdown,
+        docling_json=docling_json,
         markdown_path=markdown_path,
         json_path=json_path,
         status=str(getattr(conversion, "status", "unknown")),

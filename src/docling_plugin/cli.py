@@ -18,8 +18,7 @@ def cli() -> None:
 @click.option(
     "--output-dir",
     type=click.Path(file_okay=False, dir_okay=True, path_type=Path),
-    default=Path("outputs"),
-    show_default=True,
+    default=None,
     help="Directory where output files are written.",
 )
 @click.option(
@@ -51,7 +50,7 @@ def cli() -> None:
 )
 def convert(
     input_path: Path,
-    output_dir: Path,
+    output_dir: Path | None,
     output_format: OutputFormat,
     timeout: float,
     max_tokens: int,
@@ -77,3 +76,8 @@ def convert(
         click.echo(f"Markdown: {result.markdown_path}")
     if result.json_path is not None:
         click.echo(f"Docling JSON: {result.json_path}")
+    if output_dir is None:
+        if result.markdown is not None:
+            click.echo(result.markdown)
+        if result.docling_json is not None:
+            click.echo(result.docling_json)

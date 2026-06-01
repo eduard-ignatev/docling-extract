@@ -18,8 +18,8 @@ Values may be supplied in the environment or a local `.env` file.
 ## CLI
 
 ```bash
-uv run docling-plugin convert resources/1705886223_1951246960.docx --output-dir outputs
-uv run docling-plugin convert resources/presentation-ru.cdae762a.pdf --output-dir outputs
+uv run docling-plugin convert resources/1705886223_1951246960.docx
+uv run docling-plugin convert resources/presentation-ru.cdae762a.pdf
 ```
 
 Supported input formats:
@@ -32,14 +32,19 @@ Supported input formats:
 - CSV
 - Markdown
 
-Markdown is the standard output format. By default each conversion writes:
+Markdown is the standard output format. By default, conversion output is printed
+to the terminal. Write files by passing `--output-dir`:
 
-- `<output-dir>/<input-stem>.md`
+```bash
+uv run docling-plugin convert file.pdf --output-dir outputs
+```
+
+This writes `<output-dir>/<input-stem>.md` for the default Markdown format.
 
 Select Docling JSON or both formats when needed:
 
 ```bash
-uv run docling-plugin convert file.pdf --output-dir outputs --output-format json
+uv run docling-plugin convert file.pdf --output-format json
 uv run docling-plugin convert file.pdf --output-dir outputs --output-format both
 ```
 
@@ -52,9 +57,8 @@ from docling_plugin import convert_document
 
 result = convert_document(
     input_path=Path("resources/1705886223_1951246960.docx"),
-    output_dir=Path("outputs"),
 )
-print(result.markdown_path)
+print(result.markdown)
 ```
 
 ## MVP Scope
@@ -73,5 +77,5 @@ The default VLM prompt is:
 Override it when needed:
 
 ```bash
-uv run docling-plugin convert file.pdf --output-dir outputs --prompt "Read the page as Markdown."
+uv run docling-plugin convert file.pdf --prompt "Read the page as Markdown."
 ```
