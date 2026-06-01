@@ -4,13 +4,13 @@ Agent-friendly document extraction using Docling.
 
 ## Configuration
 
-PDF conversion uses Docling's VLM pipeline and requires an
-OpenAI-compatible Alibaba Cloud Model Studio endpoint:
+PDF conversion uses Docling's VLM pipeline and requires an OpenAI-compatible
+model provider endpoint:
 
 ```bash
-ALIBABA_BASE_URL=https://dashscope-intl.aliyuncs.com/compatible-mode/v1
-ALIBABA_API_KEY=...
-ALIBABA_MODEL=qwen-vl-plus
+PROVIDER_BASE_URL=https://dashscope-intl.aliyuncs.com/compatible-mode/v1
+PROVIDER_API_KEY=...
+PROVIDER_MODEL=qwen-vl-plus
 ```
 
 Values may be supplied in the environment or a local `.env` file.

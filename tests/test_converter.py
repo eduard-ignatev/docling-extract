@@ -6,9 +6,9 @@ import pytest
 
 from docling_extract import converter
 from docling_extract.converter import (
-    AlibabaVlmConfig,
     ConversionConfig,
     ConversionError,
+    ProviderVlmConfig,
     convert_document,
 )
 
@@ -128,7 +128,7 @@ def test_pdf_conversion_configures_hybrid_remote_vlm(
     input_path = tmp_path / "sample.pdf"
     input_path.write_bytes(b"%PDF placeholder")
     config = ConversionConfig(
-        alibaba=AlibabaVlmConfig(
+        provider=ProviderVlmConfig(
             base_url="https://example.aliyuncs.com/compatible-mode/v1",
             api_key="test-key",
             model="qwen-vl-plus",
@@ -164,7 +164,7 @@ def test_image_conversion_uses_vlm_pipeline(
     input_path = tmp_path / "sample.jpg"
     input_path.write_bytes(b"image placeholder")
     config = ConversionConfig(
-        alibaba=AlibabaVlmConfig(
+        provider=ProviderVlmConfig(
             base_url="https://example.aliyuncs.com/compatible-mode/v1",
             api_key="test-key",
             model="qwen-vl-plus",
@@ -190,7 +190,7 @@ def test_docx_conversion_configures_picture_description(
     input_path = tmp_path / "sample.docx"
     input_path.write_text("placeholder", encoding="utf-8")
     config = ConversionConfig(
-        alibaba=AlibabaVlmConfig(
+        provider=ProviderVlmConfig(
             base_url="https://example.aliyuncs.com/compatible-mode/v1",
             api_key="test-key",
             model="qwen-vl-plus",
@@ -212,19 +212,19 @@ def test_docx_conversion_configures_picture_description(
 
 
 @pytest.mark.parametrize("filename", ["sample.pdf", "sample.jpg", "sample.docx"])
-def test_vlm_formats_require_alibaba_config(
+def test_vlm_formats_require_provider_config(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     filename: str,
 ) -> None:
-    monkeypatch.delenv("ALIBABA_BASE_URL", raising=False)
-    monkeypatch.delenv("ALIBABA_API_KEY", raising=False)
-    monkeypatch.delenv("ALIBABA_MODEL", raising=False)
+    monkeypatch.delenv("PROVIDER_BASE_URL", raising=False)
+    monkeypatch.delenv("PROVIDER_API_KEY", raising=False)
+    monkeypatch.delenv("PROVIDER_MODEL", raising=False)
     monkeypatch.setattr(converter, "load_dotenv", lambda: None)
     input_path = tmp_path / filename
     input_path.write_bytes(b"placeholder")
 
-    with pytest.raises(ConversionError, match="Missing Alibaba VLM configuration"):
+    with pytest.raises(ConversionError, match="Missing OpenAI-compatible provider configuration"):
         convert_document(input_path=input_path, output_dir=tmp_path / "out")
 
 

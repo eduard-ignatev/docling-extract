@@ -1,12 +1,14 @@
 ---
 name: docling-extract
 description: Extract document content using Docling.
-metadata: { "openclaw": { "requires": { "bins": ["docling-extract"], "env": ["ALIBABA_BASE_URL", "ALIBABA_API_KEY", "ALIBABA_MODEL"] } } }
+metadata: { "openclaw": { "requires": { "bins": ["docling-extract"], "env": ["PROVIDER_BASE_URL", "PROVIDER_API_KEY", "PROVIDER_MODEL"] } } }
 ---
 
 # Docling Extract
 
 Use this skill when there is a need to parse, OCR, convert, extract, or inspect document content from local files with `docling-extract`.
+
+PDF, IMAGE, and DOCX conversion use a remote OpenAI-compatible model provider. Expected environment variables are `PROVIDER_BASE_URL`, `PROVIDER_API_KEY`, and `PROVIDER_MODEL`.
 
 ## Inputs
 

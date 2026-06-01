@@ -42,7 +42,7 @@ class ConversionError(RuntimeError):
 
 
 @dataclass(frozen=True)
-class AlibabaVlmConfig:
+class ProviderVlmConfig:
     base_url: str
     api_key: str
     model: str
@@ -57,7 +57,7 @@ class ConversionConfig:
     max_tokens: int = 4096
     prompt: str = OCR_PROMPT
     output_format: OutputFormat = "markdown"
-    alibaba: AlibabaVlmConfig | None = None
+    provider: ProviderVlmConfig | None = None
 
 
 @dataclass(frozen=True)
@@ -125,20 +125,20 @@ def _build_converter(input_path: Path, config: ConversionConfig) -> DocumentConv
     format_options = {}
 
     if input_path.suffix.casefold() in VLM_SUFFIXES:
-        alibaba_config = config.alibaba or _load_alibaba_config(
+        provider_config = config.provider or _load_provider_config(
             timeout=config.timeout,
             max_tokens=config.max_tokens,
             prompt=config.prompt,
         )
         vlm_pipeline_options = VlmPipelineOptions(
-            vlm_options=_build_vlm_options(alibaba_config),
+            vlm_options=_build_vlm_options(provider_config),
             generate_page_images=True,
             enable_remote_services=True,
         )
         word_pipeline_options = ConvertPipelineOptions(
             do_picture_description=True,
             enable_remote_services=True,
-            picture_description_options=_build_picture_description_options(alibaba_config),
+            picture_description_options=_build_picture_description_options(provider_config),
         )
         format_options = {
             InputFormat.PDF: PdfFormatOption(
@@ -160,7 +160,7 @@ def _build_converter(input_path: Path, config: ConversionConfig) -> DocumentConv
     )
 
 
-def _build_vlm_options(config: AlibabaVlmConfig) -> ApiVlmOptions:
+def _build_vlm_options(config: ProviderVlmConfig) -> ApiVlmOptions:
     return ApiVlmOptions(
         url=_normalize_chat_completions_url(config.base_url),
         headers={"Authorization": config.api_key},
@@ -174,7 +174,7 @@ def _build_vlm_options(config: AlibabaVlmConfig) -> ApiVlmOptions:
     )
 
 
-def _build_picture_description_options(config: AlibabaVlmConfig) -> PictureDescriptionApiOptions:
+def _build_picture_description_options(config: ProviderVlmConfig) -> PictureDescriptionApiOptions:
     return PictureDescriptionApiOptions(
         url=_normalize_chat_completions_url(config.base_url),
         headers={"Authorization": config.api_key},
@@ -187,23 +187,23 @@ def _build_picture_description_options(config: AlibabaVlmConfig) -> PictureDescr
     )
 
 
-def _load_alibaba_config(timeout: float, max_tokens: int, prompt: str) -> AlibabaVlmConfig:
+def _load_provider_config(timeout: float, max_tokens: int, prompt: str) -> ProviderVlmConfig:
     load_dotenv()
 
     env: dict[str, str | None] = {
-        "ALIBABA_BASE_URL": os.getenv("ALIBABA_BASE_URL"),
-        "ALIBABA_API_KEY": os.getenv("ALIBABA_API_KEY"),
-        "ALIBABA_MODEL": os.getenv("ALIBABA_MODEL"),
+        "PROVIDER_BASE_URL": os.getenv("PROVIDER_BASE_URL"),
+        "PROVIDER_API_KEY": os.getenv("PROVIDER_API_KEY"),
+        "PROVIDER_MODEL": os.getenv("PROVIDER_MODEL"),
     }
     missing = [key for key, value in env.items() if value is None or value.strip() == ""]
     if missing:
         joined = ", ".join(missing)
-        raise ConversionError(f"Missing Alibaba VLM configuration: {joined}")
+        raise ConversionError(f"Missing OpenAI-compatible provider configuration: {joined}")
 
-    return AlibabaVlmConfig(
-        base_url=_required_env(env, "ALIBABA_BASE_URL"),
-        api_key=_required_env(env, "ALIBABA_API_KEY"),
-        model=_required_env(env, "ALIBABA_MODEL"),
+    return ProviderVlmConfig(
+        base_url=_required_env(env, "PROVIDER_BASE_URL"),
+        api_key=_required_env(env, "PROVIDER_API_KEY"),
+        model=_required_env(env, "PROVIDER_MODEL"),
         timeout=timeout,
         max_tokens=max_tokens,
         prompt=prompt,
