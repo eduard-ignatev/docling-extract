@@ -1,14 +1,12 @@
 ---
 name: docling-extract
-description: Extract document content using Docling.
+description: Extract content from documents or images. Use this skill when there is a need to extract text, parse, OCR, convert to markdown, or inspect content from documents.
 metadata: { "openclaw": { "requires": { "bins": ["docling-extract"], "env": ["PROVIDER_BASE_URL", "PROVIDER_API_KEY", "PROVIDER_MODEL"] } } }
 ---
 
 # Docling Extract
 
-Use this skill when there is a need to parse, OCR, convert, extract, or inspect document content from local files with `docling-extract`.
-
-PDF, IMAGE, and DOCX conversion use a remote OpenAI-compatible model provider. Expected environment variables are `PROVIDER_BASE_URL`, `PROVIDER_API_KEY`, and `PROVIDER_MODEL`.
+`docling-extract` is a CLI tool and agent skill for document data extraction using Docling.
 
 ## Inputs
 
@@ -39,4 +37,8 @@ Supported input formats:
 
 ```bash
 docling-extract convert file.pdf
+```
+
+```bash
+docling-extract convert report.docx --output-dir outputs
 ```
